@@ -64,31 +64,80 @@
   align-self: center;
   line-height: 1;
 }
-.workspace-user-menu > span {
+.workspace-user-menu > .workspace-account-caption {
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: flex;
-  align-items: center;
-  height: var(--account-control-height);
+  line-height: 1.4;
+}
+.account-select-wrap {
+  position: relative;
+  display: block;
+  width: 132px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.account-select-label {
+  position: absolute;
+  inset-inline: 7px 1.8em;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.account-select-wrap::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-inline: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  pointer-events: none;
+}
+.marquee-window {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.marquee-text {
+  display: block;
+  width: max-content;
 }
 .workspace-user-menu select {
+  appearance: none;
   align-items: center;
   min-height: var(--account-control-height);
   height: var(--account-control-height);
   box-sizing: border-box;
   line-height: 1.4;
-  flex: 0 1 auto;
   min-width: 0;
-  width: max-content;
+  /* 让原生控件的点击范围与容器一致，长账号只在文字层内滚动 */
+  width: 100%;
+  field-sizing: fixed;
+  overflow: clip;
   max-width: 100%;
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-control);
-  padding: 6px;
+  padding: 6px 1.8em 6px 6px;
   background: var(--color-paper-3);
-  color: var(--color-ink);
+  color: transparent;
   font-size: 13px;
+}
+.workspace-user-menu select::picker-icon {
+  display: none;
+}
+@supports (appearance: base-select) {
+  .workspace-user-menu select {
+    appearance: base-select;
+  }
+}
+.workspace-user-menu option {
+  color: var(--color-ink);
 }
 .desktop-shell .platform-workspace {
   display: grid;
@@ -408,12 +457,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .desktop-shell .workspace-user-menu > span,
+  .desktop-shell .workspace-user-menu > .workspace-account-caption,
   .desktop-shell .workspace-user-menu:not(.is-switchable) {
     display: none;
-  }
-  .desktop-shell .workspace-user-menu select {
-    max-width: 132px;
   }
   .desktop-shell .workspace-account-profile:hover {
     background: var(--color-paper-2);
@@ -551,6 +597,7 @@
 }
 .workspace-logout {
   display: grid;
+  flex: none;
   place-items: center;
   width: var(--account-control-height);
   height: var(--account-control-height);
@@ -562,11 +609,18 @@
   border-radius: var(--radius-control);
 }
 @media (max-width: 23.99rem) {
-  .workspace-user-menu > span {
+  .workspace-user-menu > .workspace-account-caption {
     display: none;
   }
 }
 @media (max-width: 47.99rem) {
+  .workspace-header-actions {
+    flex-wrap: wrap;
+  }
+  .workspace-user-menu,
+  .account-select-wrap {
+    min-width: 6rem;
+  }
   .desktop-shell .platform-header-inner {
     padding: var(--space-sm) 12px;
     gap: var(--space-sm);

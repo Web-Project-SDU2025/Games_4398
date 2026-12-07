@@ -3,7 +3,7 @@ import { ADMIN_PAGES } from "./admin.js";
 // 右下角时钟的刷新间隔，单位为毫秒
 export const CLOCK_INTERVAL = 1000;
 // 课程展示时可统一切换工作台的侧栏入口和登录落点
-export const SHOW_OPERATIONS_ENTRY = false;
+export const SHOW_OPERATIONS_ENTRY = true;
 // 工作台仍使用独立的管理员路由
 export const OPERATIONS_HOME = "/Operations";
 // 项目与团队介绍共用一个可直接访问的页面

@@ -184,6 +184,9 @@ class AuthenticationTests {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.ledger.orders").isNumber())
                 .andExpect(jsonPath("$.data.daily.length()").value(7))
-                .andExpect(jsonPath("$.data.monitor.requests").isNumber());
+                .andExpect(jsonPath("$.data.monitor.requests").isNumber())
+                .andExpect(jsonPath("$.data.monitor.heapUsedBytes").isNumber())
+                .andExpect(jsonPath("$.data.monitor.liveThreads").isNumber())
+                .andExpect(jsonPath("$.data.monitor.peakThreads").isNumber());
     }
 }

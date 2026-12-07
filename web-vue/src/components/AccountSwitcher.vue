@@ -10,28 +10,27 @@
         <img v-if="avatar" :src="avatar" alt="" />
         <template v-else>{{ avatarLetter }}</template>
       </span>
-      <span class="workspace-account-name">{{ displayName }}</span>
+      <MarqueeText class="workspace-account-name" :text="displayName" />
     </button>
     <label class="workspace-user-menu" :class="{ 'is-switchable': enabled || switching }">
-      <span :title="displayName">{{ displayName }}</span>
-      <select
-        aria-label="切换账号"
-        :title="selectedLabel"
-        :value="userInfo.username"
-        :disabled="!enabled || switching"
-        @change="switchUser"
-      >
-        <option v-if="accounts.length === 0" :value="userInfo.username">
-          {{ userInfo.username }}
-        </option>
-        <option
-          v-for="item in accounts"
-          :key="item.username"
-          :value="item.username"
+      <MarqueeText class="workspace-account-caption" :text="displayName" :title="displayName" />
+      <span class="account-select-wrap">
+        <select
+          aria-label="切换账号"
+          :title="selectedLabel"
+          :value="userInfo.username"
+          :disabled="!enabled || switching"
+          @change="switchUser"
         >
-          {{ optionLabel(item) }}
-        </option>
-      </select>
+          <option v-if="accounts.length === 0" :value="userInfo.username">
+            {{ selectedLabel }}
+          </option>
+          <option v-for="item in accounts" :key="item.username" :value="item.username">
+            {{ optionLabel(item) }}
+          </option>
+        </select>
+        <MarqueeText :key="selectedLabel" class="account-select-label" :text="selectedLabel" aria-hidden="true" />
+      </span>
     </label>
     <button
       class="workspace-logout"

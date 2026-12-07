@@ -322,3 +322,19 @@ body dialog[open]::backdrop {
     display: none;
   }
 }
+@keyframes account-marquee {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--marquee-end)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-window.is-overflowing .marquee-text {
+    animation: account-marquee var(--marquee-duration) linear infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-window.is-overflowing .marquee-text {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
