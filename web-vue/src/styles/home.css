@@ -691,10 +691,13 @@
     flex: 1;
     min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    /* 第一行至少容纳完整账户资料，窗口较矮时由外层页面滚动 */
+    grid-template-rows: minmax(max-content, 1fr) minmax(var(--dashboard-chart-height), 1fr);
   }
-  /* 四栏共用剩余高度，过长的内容在所属栏目内滚动 */
-  .dashboard-section {
+  .dashboard-account {
+    min-height: min-content;
+  }
+  .dashboard-section:not(.dashboard-account) {
     overflow: auto;
     scrollbar-width: thin;
   }
