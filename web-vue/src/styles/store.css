@@ -39,7 +39,6 @@
   color: var(--color-muted);
   font-size: var(--text-small);
 }
-.store-balance,
 .store-heading-actions > :is(button, a) {
   display: inline-flex;
   align-items: center;
@@ -50,10 +49,6 @@
   box-sizing: border-box;
   font-size: var(--text-small);
   white-space: nowrap;
-}
-.store-balance {
-  color: var(--color-amber);
-  font-variant-numeric: tabular-nums;
 }
 .store-heading-actions > :is(button, a) {
   border: 1px solid var(--color-rule);

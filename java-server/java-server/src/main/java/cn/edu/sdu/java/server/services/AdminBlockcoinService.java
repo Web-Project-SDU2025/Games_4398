@@ -85,6 +85,9 @@ public class AdminBlockcoinService {
         }
         LocalDate date = LocalDate.now(AdminQueryRules.DATE_ZONE);
         if (!value.isEmpty()) {
+            if (value.length() != 10) {
+                throw new IllegalArgumentException("日期格式应为年-月-日");
+            }
             date = LocalDate.parse(value);
         }
         if (end) {
@@ -167,7 +170,7 @@ public class AdminBlockcoinService {
             if (direction.isEmpty()) {
                 direction = "all";
             }
-            if (!List.of("all", "income", "expense").contains(direction)) {
+            if (!List.of("all", "income", "expense", "purchase").contains(direction)) {
                 return CommonMethod.getReturnMessageError("请选择收支方向");
             }
             Instant start = dateBoundary(text(request, "startDate"), false);
@@ -177,6 +180,15 @@ public class AdminBlockcoinService {
             }
             PageRequest paging = PageRequest.of(page - 1, size);
             Page<BlockcoinEntry> records = entries.searchEntries(userId, direction, search, start, end, paging);
+            // 查询期间记录可能被清理，越界页退到当前最后一页
+            int lastPage = Math.max(1, records.getTotalPages());
+            if (page > lastPage) {
+                page = lastPage;
+                if (records.getTotalElements() > 0) {
+                    paging = PageRequest.of(page - 1, size);
+                    records = entries.searchEntries(userId, direction, search, start, end, paging);
+                }
+            }
             Map<String, Object> result = new HashMap<String, Object>();
             result.put("entries", rows(records.getContent()));
             result.put("total", records.getTotalElements());

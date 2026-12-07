@@ -2,6 +2,12 @@ import { ADMIN_PAGES } from "./admin.js";
 
 // 右下角时钟的刷新间隔，单位为毫秒
 export const CLOCK_INTERVAL = 1000;
+// 课程展示时可统一切换工作台的侧栏入口和登录落点
+export const SHOW_OPERATIONS_ENTRY = false;
+// 工作台仍使用独立的管理员路由
+export const OPERATIONS_HOME = "/Operations";
+// 项目与团队介绍共用一个可直接访问的页面
+export const PROJECT_PAGE = "/AboutProject";
 
 // 商城的管理标签和旧管理地址都指向这个位置
 export const GAME_MANAGEMENT_ROUTE = {
@@ -29,6 +35,14 @@ const ACCOUNT_GROUP = {
     { id: "password", name: "Password", title: "修改密码" },
   ],
 };
+
+// 返回当前角色登录后应打开的首页
+export function landingPage(role) {
+  if (SHOW_OPERATIONS_ENTRY && role === "ROLE_ADMIN") {
+    return OPERATIONS_HOME;
+  }
+  return "/MainPage";
+}
 
 // 同时检查地址和查询参数，避免其他页面使用同名参数时被当作商城管理页
 export function isGameManagementRoute(route) {
@@ -123,6 +137,12 @@ export function getMenuTitle(item) {
 
 /** 在菜单及子菜单中查找页面标题；找不到时返回空字符串 */
 export function findMenuTitle(items, name) {
+  if (name === "Operations") {
+    return "运营工作台";
+  }
+  if (name === "AboutProject") {
+    return "项目与团队";
+  }
   if (name === PET_ROOM_MENU.name) {
     return PET_ROOM_MENU.title;
   }

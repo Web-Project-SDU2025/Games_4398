@@ -6,6 +6,18 @@ import * as support from "../src/logic/support.js";
 import { createQuestionWithSiteGuide } from "../src/logic/siteGuide.js";
 import * as pet from "../src/logic/pet.js";
 import { CHAT_IMAGE_LIMITS } from "../src/tools/chatImages.js";
+import { createRequestId } from "../games/runtime/web/request-id.mjs";
+
+// 普通 HTTP 下没有 randomUUID，生成的编号仍需通过后端的 UUID 格式校验
+test("普通 HTTP 可生成对话和业务请求编号", function testHttpRequestId() {
+  // 模拟浏览器返回固定随机字节，校验版本与变体位的设置
+  function getRandomValues(bytes) {
+    bytes.fill(255);
+    return bytes;
+  }
+  const randomSource = { getRandomValues: getRandomValues };
+  assert.equal(createRequestId(randomSource), "ffffffff-ffff-4fff-bfff-ffffffffffff");
+});
 
 // 读取共用聊天组件，网络由测试替身控制，不调用真实百炼
 function loadChat(askAi) {
@@ -24,6 +36,7 @@ function loadChat(askAi) {
     askAi: askAi,
     AbortController: AbortController,
     crypto: crypto,
+    createRequestId: createRequestId,
     CHAT_IMAGE_LIMITS: CHAT_IMAGE_LIMITS,
   };
   vm.createContext(context);

@@ -16,10 +16,10 @@ public class PageController {
      * 直接访问或刷新页面时返回前端入口，页面内容由Vue路由决定
      */
     @GetMapping({
-        "/Login", "/MainPage", "/Password",
+        "/Login", "/MainPage", "/Password", "/ResetPassword", "/Operations", "/AboutProject",
         "/MenuManage", "/DictionaryManage", "/GameCatalog", "/GameLibrary",
         "/GameFavorites", "/GameRecords", "/GameUserProfile", "/PetRoom",
-        "/GameUserManage", "/AccountManage", "/BlockcoinManage", "/RecordManage", "/AiSupport"
+        "/GameUserManage", "/AccountManage", "/BlockcoinManage", "/RecordManage", "/AiSupport", "/GameManage"
     })
     public String page() {
         return "forward:/index.html";

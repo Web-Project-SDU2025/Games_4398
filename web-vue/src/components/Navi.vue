@@ -106,6 +106,7 @@
           <AccountSwitcher
             v-if="workspaceVisible"
             :user-info="userInfo"
+            @profile="openAccountForm('profile')"
             @logout="logout"
             @notice="showSwitchNotice"
           />
@@ -128,10 +129,16 @@
         :class="{ 'is-expanded': menuExpanded }"
         aria-label="功能菜单"
       >
+        <div v-if="showOperationsEntry && isAdmin" class="sidebar-group">
+          <RouterLink :to="operationsHome" @click="closeMenu">
+            <span class="i-ep-data-analysis sidebar-icon" aria-hidden="true"></span>
+            <span>运营工作台</span>
+          </RouterLink>
+        </div>
         <div class="sidebar-group">
           <RouterLink to="/MainPage" @click="closeMenu">
             <span class="i-ep-house sidebar-icon" aria-hidden="true"></span>
-            <span>首页</span>
+            <span>游戏厅</span>
           </RouterLink>
         </div>
         <details
@@ -145,8 +152,16 @@
         >
           <summary>{{ group.title }}</summary>
           <template v-for="item in group.sList" :key="item.id">
+            <button
+              v-if="item.name === 'GameUserProfile' || item.name === 'Password'"
+              type="button" class="sidebar-account-action" aria-haspopup="dialog"
+              @click="openAccountForm(item.id)"
+            >
+              <span :class="menuIcon(item.name)" class="sidebar-icon" aria-hidden="true"></span>
+              <span>{{ item.title }}</span>
+            </button>
             <RouterLink
-              v-if="item.name"
+              v-else-if="item.name"
               :to="sidebarRoute(item)"
               :active-class="sidebarActiveClass(item)"
               :aria-current-value="sidebarCurrentValue(item)"
@@ -175,6 +190,9 @@
           </template>
         </details>
         <nav class="sidebar-shortcuts" aria-label="帮助与设置">
+          <RouterLink :to="projectPage" @click="closeMenu">
+            <span class="i-ep-info-filled" aria-hidden="true"></span>项目与团队
+          </RouterLink>
           <RouterLink class="workspace-narrow-only" to="/Messages" @click="closeMenu">
             <span class="i-ep-bell" aria-hidden="true"></span>消息中心
           </RouterLink>
@@ -251,6 +269,7 @@
       :available="!gameVisible && $route.path !== '/PetRoom'"
     />
     <PointerTrail />
+    <AccountFormDialog v-if="workspaceVisible" :key="userInfo.token" ref="accountDialog" />
     <InterfaceSettings v-if="workspaceVisible" ref="settings" />
     <MessageComposer
       v-if="workspaceVisible"
@@ -260,10 +279,8 @@
     />
     <footer v-if="workspaceVisible" v-show="!gameVisible" class="workspace-status">
       <span class="workspace-team">
-        <span>4398 游戏平台 · 第02组</span>
-        <span v-for="member in teamMembers" :key="member">{{
-          member
-        }}</span> </span
+        <span>© 4398 游戏运营管理系统 · 第 02 组</span>
+      </span
       ><span>{{ roleName }}：{{ displayName }}</span
       ><span v-toast="switchNotice"></span>
       <div class="workspace-status-details">
@@ -292,8 +309,6 @@ import MessageComposer from "./MessageComposer.vue";
 
 // 返回页面时保留列表数据的组件名称
 const CACHED_PAGES = ["MainPage", "GameList", "GameRecords"];
-// 小组成员按照页面展示顺序维护
-const TEAM_MEMBERS = ["张昱晨", "吴易", "张牧", "赵振武"];
 // 同时保留的列表页面数量上限
 const PAGE_CACHE_LIMIT = 8;
 // 菜单页面与图标类名的对应表，未匹配页面使用文档图标
@@ -316,7 +331,9 @@ const MENU_ICONS = {
 function workspaceState() {
   return {
     tabs: navigation.createHomeTabs(),
-    teamMembers: TEAM_MEMBERS,
+    operationsHome: navigation.OPERATIONS_HOME,
+    showOperationsEntry: navigation.SHOW_OPERATIONS_ENTRY,
+    projectPage: navigation.PROJECT_PAGE,
     closedGroups: [],
     version: "v" + project.version,
     clock: "",
@@ -382,7 +399,7 @@ function readLoggedIn() {
 }
 /** 通过路由记录识别登录页 */
 function readAuthRoute() {
-  return this.$route.name === "Login";
+  return this.$route.name === "Login" || this.$route.name === "ResetPassword";
 }
 /** 等待首页路由完成后再与内容一起显示工作区 */
 function readWorkspaceVisible() {
@@ -406,7 +423,7 @@ function readRoleName() {
 /** 返回品牌链接的目标页面 */
 function readHomePath() {
   if (this.workspaceVisible) {
-    return "/MainPage";
+    return navigation.landingPage(this.userInfo.role);
   }
   return "/Login";
 }
@@ -454,6 +471,11 @@ function toggleMenu() {
 function closeMenu() {
   this.menuExpanded = false;
 }
+// 在当前页面打开账户表单，关闭窄屏菜单后保留原页面位置
+function openAccountForm(type) {
+  this.closeMenu();
+  this.$refs.accountDialog.open(type);
+}
 /** 从顶栏或侧栏打开共用设置，小屏先收起菜单以显示完整窗口 */
 function openSettings() {
   this.closeMenu();
@@ -485,7 +507,7 @@ async function restoreNavigation() {
     useWalletStore().refresh();
     this.rememberPage(this.$route.path);
     if (this.authRoute) {
-      await this.$router.replace("/MainPage");
+      await this.$router.replace(navigation.landingPage(this.userInfo.role));
     }
   } catch (error) {
     await this.logout();
@@ -605,6 +627,7 @@ export default {
     sidebarCurrentValue: sidebarCurrentValue,
     toggleMenu: toggleMenu,
     closeMenu: closeMenu,
+    openAccountForm: openAccountForm,
     openSettings: openSettings,
     openQuickFeedback: openQuickFeedback,
     feedbackSent: feedbackSent,

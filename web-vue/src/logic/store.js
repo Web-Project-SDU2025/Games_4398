@@ -60,6 +60,9 @@ export function coinAmount(amount) {
 
 // 流水使用北京时间，损坏日期返回空值
 export function transactionTime(value) {
+  if (value == null || value === "") {
+    return "";
+  }
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) {
     return "";

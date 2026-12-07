@@ -2,6 +2,7 @@
   /* 同级菜单共享字号和行高，图标与文字按同一基线排列 */
   --sidebar-link-size: 15px;
   --account-control-height: 40px;
+  height: 100vh;
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -92,6 +93,7 @@
 .desktop-shell .platform-workspace {
   display: grid;
   width: 100%;
+  min-width: 0;
   max-width: none;
   min-height: 0;
   box-sizing: border-box;
@@ -132,7 +134,7 @@
   padding: 14px 12px;
   color: var(--color-sidebar-muted);
 }
-.desktop-shell .sidebar-group a {
+.desktop-shell .sidebar-group :is(a, .sidebar-account-action) {
   display: flex;
   align-items: center;
   justify-content: start;
@@ -146,6 +148,16 @@
   border-radius: var(--radius-control);
   color: var(--color-sidebar-muted);
   margin-bottom: var(--space-xs);
+}
+.sidebar-account-action {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+}
+.workspace-account-profile {
+  background: transparent;
+  border: 0;
 }
 .sidebar-icon {
   display: inline-block;
@@ -166,6 +178,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 .workspace-playing {
@@ -240,6 +253,7 @@
 .workspace-page {
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   overflow: auto;
   scrollbar-gutter: stable;
   background: var(--color-paper);
@@ -337,7 +351,7 @@
     font-size: 12px;
     line-height: 1.4;
   }
-  .desktop-shell .sidebar-group a,
+  .desktop-shell .sidebar-group :is(a, .sidebar-account-action),
   .desktop-shell .sidebar-shortcuts :is(a, button) {
     position: relative;
     gap: 10px;

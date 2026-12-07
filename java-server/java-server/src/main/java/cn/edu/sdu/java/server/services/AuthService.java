@@ -7,6 +7,7 @@ import cn.edu.sdu.java.server.payload.response.DataResponse;
 import cn.edu.sdu.java.server.payload.response.JwtResponse;
 import cn.edu.sdu.java.server.repositorys.UserRepository;
 import cn.edu.sdu.java.server.util.CommonMethod;
+import cn.edu.sdu.java.server.util.AccountFields;
 import cn.edu.sdu.java.server.util.DateTimeTool;
 import cn.edu.sdu.java.server.util.LoginControlUtil;
 import org.springframework.http.ResponseEntity;
@@ -106,7 +107,7 @@ public class AuthService {
      * 注册页面用这个接口实时验证用户输入的验证码是否正确
      */
     public DataResponse testValidateInfo(DataRequest request) {
-        Integer codeId = request.getInteger("validateCodeId");
+        Integer codeId = AccountFields.integer(request, "validateCodeId");
         String code = request.getString("validateCode");
         if (codeId == null || code == null || code.isBlank()) {
             return CommonMethod.getReturnMessageError("验证码不能为空");
@@ -125,7 +126,7 @@ public class AuthService {
      */
     public DataResponse registerUser(DataRequest request) {
         boolean valid = LoginControlUtil.getInstance().checkAndRemoveCode(
-                request.getInteger("validateCodeId"), request.getString("validateCode"));
+                AccountFields.integer(request, "validateCodeId"), request.getString("validateCode"));
         if (!valid) {
             return CommonMethod.getReturnMessageError("验证码不正确或已失效，请刷新");
         }

@@ -14,8 +14,8 @@ const PUBLIC_PATH = path.resolve(
   __dirname,
   "../java-server/java-server/src/main/resources/public",
 );
-// 本地开发服务转发业务请求使用的后端地址
-const BACKEND_ADDRESS = "http://localhost:22222";
+// 前端测试和课程服务器验收使用的后端地址
+const BACKEND_ADDRESS = "http://202.194.7.29:22222";
 // 前端开发服务监听端口
 const FRONTEND_PORT = 3000;
 
@@ -78,11 +78,11 @@ export default {
     proxy: {
       "/api": {
         target: BACKEND_ADDRESS,
-        // target: "http://202.194.7.29:22222",
+        // target: "http://localhost:22222",
       },
       "/auth": {
         target: BACKEND_ADDRESS,
-        // target: "http://202.194.7.29:22222",
+        // target: "http://localhost:22222",
       },
     },
   },

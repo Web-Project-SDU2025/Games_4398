@@ -32,6 +32,7 @@ const RUNTIME_WEB_FILES = [
   "game-session.mjs",
   "game-economy.mjs",
   "game-play.mjs",
+  "request-id.mjs",
   "game-display.mjs",
   "java-player.html",
   "java-player.css",

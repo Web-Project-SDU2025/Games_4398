@@ -1,0 +1,110 @@
+.operations-page,
+.project-page {
+  inline-size: 100%;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+}
+.operations-page h1,
+.project-page h1 {
+  margin: 0 0 var(--space-md);
+  font-size: clamp(24px, 4vw, 34px);
+}
+.operations-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}
+.operations-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+.operations-links a:hover {
+  border-color: var(--color-accent);
+}
+.operations-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+}
+.operations-totals > div,
+.operations-panel {
+  min-width: 0;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-md);
+  background: var(--color-paper);
+}
+.operations-totals dt {
+  color: var(--color-muted);
+}
+.operations-totals dd {
+  margin: var(--space-xs) 0 0;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.operations-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-md);
+}
+.operations-monitor {
+  grid-column: 1 / -1;
+}
+.operations-chart,
+.operations-ranking {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+.operations-chart {
+  list-style: none;
+  max-block-size: 24rem;
+  overflow: auto;
+  padding-left: 0;
+}
+.operations-chart li {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: var(--space-sm);
+}
+.operations-chart meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+}
+.operations-ranking li {
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.operations-ranking strong {
+  margin-left: var(--space-sm);
+}
+.project-page .operations-panel + .operations-panel {
+  margin-top: var(--space-lg);
+}
+.project-showcase {
+  display: block;
+  width: min(100%, 42rem);
+  height: auto;
+  border-radius: var(--radius-control);
+}
+.project-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+.project-members li {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+}

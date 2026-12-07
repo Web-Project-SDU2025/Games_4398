@@ -1,3 +1,5 @@
+import { createRequestId } from "../../games/runtime/web/request-id.mjs";
+
 // 单条问题最多字符数，与 AI 入口保持一致
 export const QUESTION_LIMIT = 2000;
 // 本机最多保存的对话数
@@ -88,7 +90,7 @@ function readCloudId(value) {
   if (typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)) {
     return value;
   }
-  return crypto.randomUUID();
+  return createRequestId(crypto);
 }
 
 // 保存有限条会话，存储空间不足时让界面提示，当前对话仍可继续使用
@@ -103,8 +105,8 @@ export function saveConversations(userId, conversations) {
 // 创建空会话，标题由首条提问生成
 export function createConversation() {
   return {
-    id: crypto.randomUUID(),
-    cloudId: crypto.randomUUID(),
+    id: createRequestId(crypto),
+    cloudId: createRequestId(crypto),
     title: "新对话",
     messages: [],
   };

@@ -7,6 +7,9 @@ import cn.edu.sdu.java.server.repositorys.*;
 import cn.edu.sdu.java.server.util.CommonMethod;
 import cn.edu.sdu.java.server.util.DateTimeTool;
 import cn.edu.sdu.java.server.util.FieldLimits;
+import cn.edu.sdu.java.server.util.ProfileAvatar;
+import cn.edu.sdu.java.server.util.AccountFields;
+import cn.edu.sdu.java.server.util.AdminQueryRules;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,16 +52,16 @@ public class GameUserService {
      */
     private List<String> profileChanges(User user, DataRequest request) {
         List<String> changes = new ArrayList<String>();
-        if (!Objects.equals(user.getName(), request.getString("name"))) {
+        if (request.getData().containsKey("name") && !Objects.equals(user.getName(), request.getString("name"))) {
             changes.add("昵称");
         }
-        if (!Objects.equals(user.getEmail(), request.getString("email"))) {
+        if (request.getData().containsKey("email") && !Objects.equals(user.getEmail(), request.getString("email"))) {
             changes.add("邮箱");
         }
-        if (!Objects.equals(user.getPhone(), request.getString("phone"))) {
+        if (request.getData().containsKey("phone") && !Objects.equals(user.getPhone(), request.getString("phone"))) {
             changes.add("电话");
         }
-        if (!Objects.equals(user.getSignature(), request.getString("signature"))) {
+        if (request.getData().containsKey("signature") && !Objects.equals(user.getSignature(), request.getString("signature"))) {
             changes.add("个性签名");
         }
         return changes;
@@ -89,10 +92,18 @@ public class GameUserService {
      * 把请求里的新资料写入用户对象，账号和密码在其他接口处理
      */
     private void applyProfile(User user, DataRequest request) {
-        user.setName(request.getString("name"));
-        user.setEmail(request.getString("email"));
-        user.setPhone(request.getString("phone"));
-        user.setSignature(request.getString("signature"));
+        if (request.getData().containsKey("name")) {
+            user.setName(request.getString("name"));
+        }
+        if (request.getData().containsKey("email")) {
+            user.setEmail(request.getString("email"));
+        }
+        if (request.getData().containsKey("phone")) {
+            user.setPhone(request.getString("phone"));
+        }
+        if (request.getData().containsKey("signature")) {
+            user.setSignature(request.getString("signature"));
+        }
     }
 
     /**
@@ -118,6 +129,11 @@ public class GameUserService {
     /** 查询账户资料及余额、游戏和记录数量，读取列表时保持钱包原值 */
     @Transactional(readOnly = true)
     public DataResponse getGameUserList(DataRequest request) {
+        Object searchField = request.get("search");
+        if (searchField != null && (!(searchField instanceof String)
+                || ((String) searchField).length() > AdminQueryRules.MAX_SEARCH_LENGTH)) {
+            return CommonMethod.getReturnMessageError("账号搜索条件无效或过长");
+        }
         String search = request.getString("search");
         if (search == null) {
             search = "";
@@ -148,10 +164,13 @@ public class GameUserService {
      * 查询当前登录账户的个人资料
      * @return 当前账户资料
      */
+    @Transactional(readOnly = true)
     public DataResponse getMyProfile() {
         Integer userId = CommonMethod.getUserId();
         User user = userRepository.findById(userId).orElseThrow();
-        return CommonMethod.getReturnData(getAccountInfo(user));
+        Map<String, Object> info = getAccountInfo(user);
+        info.put("avatar", ProfileAvatar.display(user.getPhoto()));
+        return CommonMethod.getReturnData(info);
     }
 
     /**
@@ -163,16 +182,24 @@ public class GameUserService {
     public DataResponse createAccount(DataRequest request) {
         String username = request.getString("username");
         String password = request.getString("password");
-        String name = request.getString("name");
-        if (name == null) {
-            name = request.getString("perName");
+        String nameKey = "name";
+        if (request.get(nameKey) == null) {
+            nameKey = "perName";
         }
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             return CommonMethod.getReturnMessageError("账号和密码不能为空");
         }
-        if (username.length() > FieldLimits.USERNAME || password.length() > FieldLimits.PASSWORD) {
-            return CommonMethod.getReturnMessageError("账号或密码过长");
+        if (!AccountFields.validUsername(request.get("username"))) {
+            return CommonMethod.getReturnMessageError("账号最多 20 个字符，可使用字母、数字、下划线、点和短横线");
         }
+        if (!AccountFields.validPassword(request.get("password"), FieldLimits.PASSWORD)) {
+            return CommonMethod.getReturnMessageError("密码不能为空，最多 60 个字符且不能超过 72 个 UTF-8 字节");
+        }
+        String problem = AccountFields.profileError(request, nameKey);
+        if (!problem.isEmpty()) {
+            return CommonMethod.getReturnMessageError(problem);
+        }
+        String name = request.getString(nameKey);
         if (userRepository.existsByUserName(username)) {
             return CommonMethod.getReturnMessageError("账号已经存在");
         }
@@ -204,16 +231,43 @@ public class GameUserService {
      */
     @Transactional
     public DataResponse saveProfile(DataRequest request) {
+        String problem = AccountFields.profileError(request, "name");
+        if (!problem.isEmpty()) {
+            return CommonMethod.getReturnMessageError(problem);
+        }
         Integer userId = CommonMethod.getUserId();
         boolean admin = "ROLE_ADMIN".equals(CommonMethod.getRoleName());
-        if (admin && request.getInteger("userId") != null) {
-            userId = request.getInteger("userId");
+        if (admin && request.get("userId") != null) {
+            userId = AccountFields.integer(request, "userId");
         }
-        User user = userRepository.findById(userId).orElseThrow();
+        if (userId == null || userId < 1) {
+            return CommonMethod.getReturnMessageError("账号编号无效");
+        }
+        Optional<User> found = userRepository.findById(userId);
+        if (found.isEmpty()) {
+            return CommonMethod.getReturnMessageError("账号不存在");
+        }
+        User user = found.get();
         List<String> changes = profileChanges(user, request);
+        // 只有明确提交头像变更时才更新图片，旧版表单仍可单独保存文字
+        if (request.get("avatarChange") != null) {
+            byte[] nextPhoto;
+            try {
+                nextPhoto = ProfileAvatar.decode(request.getString("avatarChange"));
+            } catch (IllegalArgumentException error) {
+                return CommonMethod.getReturnMessageError("请选择有效的头像图片");
+            }
+            if (!Arrays.equals(user.getPhoto(), nextPhoto)) {
+                user.setPhoto(nextPhoto);
+                changes.add("头像");
+            }
+        }
         applyProfile(user, request);
         userRepository.save(user);
         notifyChanges(user, changes);
+        if (request.get("avatarChange") != null) {
+            return CommonMethod.getReturnData(Map.of("avatar", ProfileAvatar.display(user.getPhoto())));
+        }
         return CommonMethod.getReturnMessageOK();
     }
 
@@ -224,11 +278,18 @@ public class GameUserService {
      */
     @Transactional
     public DataResponse deleteAccount(DataRequest request) {
-        Integer userId = request.getInteger("userId");
-        if (userId == null || userId.equals(CommonMethod.getUserId())) {
+        Integer userId = AccountFields.integer(request, "userId");
+        if (userId == null || userId < 1) {
+            return CommonMethod.getReturnMessageError("请选择有效的账号");
+        }
+        if (userId.equals(CommonMethod.getUserId())) {
             return CommonMethod.getReturnMessageError("不能删除当前账号");
         }
-        User user = userRepository.findById(userId).orElseThrow();
+        Optional<User> found = userRepository.findById(userId);
+        if (found.isEmpty()) {
+            return CommonMethod.getReturnMessageError("账号不存在");
+        }
+        User user = found.get();
         if ("admin".equalsIgnoreCase(user.getUserName())) {
             return CommonMethod.getReturnMessageError("系统管理员 admin 不可删除");
         }
@@ -248,8 +309,12 @@ public class GameUserService {
      */
     @Transactional
     public DataResponse saveAccount(DataRequest request) {
-        Integer id = request.getInteger("userId");
-        if (id == null) {
+        String problem = AccountFields.profileError(request, "name", false);
+        if (!problem.isEmpty()) {
+            return CommonMethod.getReturnMessageError(problem);
+        }
+        Integer id = AccountFields.integer(request, "userId");
+        if (id == null || id < 1) {
             return CommonMethod.getReturnMessageError("请选择要修改的账号");
         }
         Optional<User> found = userRepository.findById(id);

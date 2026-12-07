@@ -6,10 +6,6 @@
         <span class="store-count">{{ wallet.games.length }} 款游戏</span>
       </div>
       <div class="store-heading-actions">
-        <div class="store-balance" aria-label="我的字块币">
-          <span class="i-ep-coin" aria-hidden="true"></span>
-          <strong>{{ formatCoins(wallet.balance) }} BC</strong>
-        </div>
         <button
           class="store-refresh"
           type="button"
@@ -84,7 +80,6 @@ import {
   STORE_MODES,
   filterProducts,
   productCategories,
-  coinAmount,
 } from "../../logic/store.js";
 
 export default {
@@ -206,7 +201,6 @@ export default {
         this.purchasing = "";
       }
     },
-    formatCoins: coinAmount,
   },
 };
 </script>

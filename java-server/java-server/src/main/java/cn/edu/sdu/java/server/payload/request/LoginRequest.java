@@ -2,6 +2,8 @@ package cn.edu.sdu.java.server.payload.request;
 
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import cn.edu.sdu.java.server.util.FieldLimits;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,10 +18,12 @@ import lombok.Setter;
 public class LoginRequest {
     /** 用户名，必填 */
     @NotBlank
+    @Size(max = FieldLimits.USERNAME)
     private String username;
 
     /** 密码，必填 */
     @NotBlank
+    @Size(max = FieldLimits.PASSWORD)
     private String password;
 
     /** 验证码ID */

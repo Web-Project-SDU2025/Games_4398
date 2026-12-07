@@ -1,3 +1,5 @@
+import { createRequestId } from "../../games/runtime/web/request-id.mjs";
+
 // 管理列表每页条数选项，服务端按自己的分页上限再次校验
 export const ADMIN_PAGE_SIZES = [20, 50, 100];
 // 管理列表默认每页条数
@@ -14,9 +16,9 @@ export const ADMIN_PAGES = [
   {
     id: "blockcoin-management",
     name: "BlockcoinManage",
-    title: "字块币收支管理",
+    title: "订单与字块币管理",
   },
-  { id: "record-management", name: "RecordManage", title: "游戏记录管理" },
+  { id: "record-management", name: "RecordManage", title: "游玩记录管理" },
   { id: "game-management", name: "GameManage", title: "游戏资料管理" },
 ];
 
@@ -39,5 +41,5 @@ export function assetOperation(values, previous) {
   if (previous && previous.signature === signature) {
     return previous;
   }
-  return { signature: signature, requestId: crypto.randomUUID() };
+  return { signature: signature, requestId: createRequestId(crypto) };
 }

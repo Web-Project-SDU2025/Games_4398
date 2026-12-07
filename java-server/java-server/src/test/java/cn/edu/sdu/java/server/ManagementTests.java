@@ -161,9 +161,9 @@ class ManagementTests {
         verify(auth).createSession(player);
     }
 
-    /** 演示模式对远端来源直接开放免密切号，供课程在线检查使用 */
+    /** 本机演示仍可用，远程和反向代理来源不能借用该入口 */
     @Test
-    void demoModeAllowsRemoteSwitchWithoutLocalFlag() {
+    void demoModeAllowsOnlyDirectLocalSwitch() {
         UserRepository users = mock(UserRepository.class);
         AuthService auth = mock(AuthService.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -171,7 +171,13 @@ class ManagementTests {
         User admin = user(1, "admin", "ROLE_ADMIN");
         when(users.findByUserName("admin")).thenReturn(Optional.of(admin));
         LocalAccountController demo = new LocalAccountController(users, auth, false, true);
+        assertFalse(demo.available(request));
+        request.setRemoteAddr("127.0.0.1");
         assertTrue(demo.available(request));
+        MockHttpServletRequest proxy = new MockHttpServletRequest();
+        proxy.setRemoteAddr("127.0.0.1");
+        proxy.addHeader("X-Forwarded-For", "192.0.2.30");
+        assertFalse(demo.available(proxy));
         DataRequest data = new DataRequest();
         data.add("username", "admin");
 
@@ -260,6 +266,7 @@ class ManagementTests {
         request.add("role", "ROLE_ADMIN");
         assertEquals(0, service.saveAccount(request).getCode());
         assertEquals("ROLE_ADMIN", player.getUserType().getName());
+        assertEquals("player", player.getName());
         verify(messages).notifyAccount(anyString(), eq(2), eq("账户资料变更"), contains("账户身份"));
     }
 

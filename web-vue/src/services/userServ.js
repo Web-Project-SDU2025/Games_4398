@@ -83,3 +83,9 @@ export async function registerUser(account) {
   const result = await axios.post("/auth/registerUser", { data: account });
   return result.data;
 }
+
+// 通过公开认证入口提交重置码、图形验证码和新密码
+export async function resetPassword(values) {
+  const result = await axios.post("/auth/resetPassword", { data: values });
+  return result.data;
+}

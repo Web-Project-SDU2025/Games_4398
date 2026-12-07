@@ -2,7 +2,7 @@
   <section class="game-page account-management">
     <h2>账户管理</h2>
     <form class="game-toolbar" @submit.prevent="query">
-      <label>账号或昵称<input v-model="search" /></label
+      <label>账号或昵称<input v-model="search" :maxlength="searchLimit" /></label
       ><button type="submit">查询</button>
       <button type="button" @click="edit(null)">添加账户</button>
     </form>
@@ -57,6 +57,9 @@
                 >收支记录</RouterLink
               >
               <button @click="edit(account)">编辑</button>
+              <button v-if="account.role === 'ROLE_GAME_USER'" type="button" @click="openRecovery(account)">
+                密码重置码
+              </button>
               <button
                 v-if="
                   account.username !== 'admin' &&
@@ -130,6 +133,20 @@
         <span v-toast="editorNotice"></span>
       </form>
     </dialog>
+    <dialog ref="recovery" @close="clearRecovery">
+      <div class="game-form">
+        <h3>为 {{ recoveryAccount }} 签发重置码</h3>
+        <p>核验本人身份后，将重置码单独交给该用户。再次签发会使旧码失效。</p>
+        <label v-if="recoveryCode">重置码（{{ recoveryMinutes }} 分钟内有效）
+          <input :value="recoveryCode" readonly />
+        </label>
+        <p v-if="recoveryNotice" role="status">{{ recoveryNotice }}</p>
+        <div class="game-actions">
+          <button v-if="!recoveryCode" type="button" :disabled="recoveryPending" @click="issueRecovery">确认身份并签发</button>
+          <button type="button" :disabled="recoveryPending" @click="closeRecovery">关闭</button>
+        </div>
+      </div>
+    </dialog>
     <BlockcoinAdjustment ref="adjustment" @changed="assetsChanged" />
     <AccountGameLibrary ref="library" @changed="assetsChanged" />
   </section>
@@ -142,14 +159,20 @@ import {
   deleteAccount,
 } from "../../services/gameUserServ";
 import { createAccountForm } from "../../logic/forms.js";
-import { getRoleName } from "../../logic/account.js";
+import { getRoleName, profileProblem } from "../../logic/account.js";
 import { messageConform } from "../../tools/messageBox.js";
 import { useAppStore } from "../../stores/app.js";
 import * as limits from "../../logic/limits.js";
+import { ADMIN_SEARCH_LIMIT } from "../../logic/admin.js";
 import { coinAmount } from "../../logic/store.js";
 import BlockcoinAdjustment from "../../components/BlockcoinAdjustment.vue";
 import AccountGameLibrary from "../../components/AccountGameLibrary.vue";
 import { useWalletStore } from "../../stores/wallet.js";
+import { generalRequest } from "../../services/genServ.js";
+
+// 签发重置码需由服务器核验管理员身份
+const RECOVERY_PATH = "/api/admin/account/recoveryCode";
+
 export default {
   name: "AccountManage",
   components: {
@@ -160,6 +183,7 @@ export default {
   data: function data() {
     return {
       limits: limits,
+      searchLimit: ADMIN_SEARCH_LIMIT,
       search: "",
       accounts: [],
       form: {},
@@ -169,6 +193,12 @@ export default {
       loading: false,
       loaded: false,
       saving: false,
+      recoveryUserId: null,
+      recoveryAccount: "",
+      recoveryCode: "",
+      recoveryMinutes: 0,
+      recoveryNotice: "",
+      recoveryPending: false,
     };
   },
   // 进入账户管理页时，先加载未筛选的账户列表
@@ -182,6 +212,57 @@ export default {
     },
   },
   methods: {
+    // 在签发前显示目标账户，留出核验身份的步骤
+    openRecovery: function openRecovery(account) {
+      this.clearRecovery();
+      this.recoveryUserId = account.userId;
+      this.recoveryAccount = account.username;
+      this.$refs.recovery.showModal();
+    },
+    // 获取一次性重置码，切换账户或关闭弹窗后丢弃迟到的结果
+    issueRecovery: async function issueRecovery() {
+      if (this.recoveryPending || !this.recoveryUserId) {
+        return;
+      }
+      this.recoveryPending = true;
+      this.recoveryNotice = "";
+      const userId = this.recoveryUserId;
+      const token = useAppStore().userInfo.token;
+      try {
+        const result = await generalRequest(RECOVERY_PATH, { userId: userId });
+        const dialog = this.$refs.recovery;
+        if (!dialog || !dialog.open || this.recoveryUserId !== userId || useAppStore().userInfo.token !== token) {
+          return;
+        }
+        if (result.code !== 0) {
+          this.recoveryNotice = result.msg || "签发失败";
+          return;
+        }
+        if (!result.data || typeof result.data.code !== "string" || result.data.code.length !== limits.RECOVERY_CODE_LENGTH
+            || !Number.isSafeInteger(result.data.minutes) || result.data.minutes < 1) {
+          this.recoveryNotice = "重置码信息不完整，请重新签发";
+          return;
+        }
+        this.recoveryCode = result.data.code;
+        this.recoveryMinutes = result.data.minutes;
+      } catch (error) {
+        this.recoveryNotice = "签发失败，请重试";
+      } finally {
+        this.recoveryPending = false;
+      }
+    },
+    // 关闭弹窗，明文重置码随弹窗清除
+    closeRecovery: function closeRecovery() {
+      this.$refs.recovery.close();
+    },
+    // 擦除弹窗保存的账号、重置码和提示
+    clearRecovery: function clearRecovery() {
+      this.recoveryUserId = null;
+      this.recoveryAccount = "";
+      this.recoveryCode = "";
+      this.recoveryMinutes = 0;
+      this.recoveryNotice = "";
+    },
     // 查看目标账户的持有游戏，弹窗负责读取与撤回确认
     openGameLibrary: function openGameLibrary(account) {
       this.$refs.library.open(account);
@@ -217,11 +298,11 @@ export default {
         if (token !== useAppStore().userInfo.token) {
           return;
         }
-        if (result.code === 0) {
+        if (result.code === 0 && Array.isArray(result.data)) {
           this.accounts = result.data;
           this.loaded = true;
         } else {
-          this.notice = result.msg;
+          this.notice = result.msg || "账户列表格式不正确";
         }
       } catch (error) {
         if (token === useAppStore().userInfo.token) {
@@ -244,6 +325,10 @@ export default {
     // 根据编辑状态新增或更新账户，保存失败时保留管理员填写的内容
     save: async function save() {
       if (this.saving) {
+        return;
+      }
+      this.editorNotice = profileProblem(this.form, !this.editing);
+      if (this.editorNotice) {
         return;
       }
       this.saving = true;

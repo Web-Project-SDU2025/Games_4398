@@ -28,7 +28,8 @@ public interface BlockcoinEntryRepository extends JpaRepository<BlockcoinEntry, 
     @Query("select entry from BlockcoinEntry entry "
         + "where (:userId is null or entry.userId = :userId) "
         + "and (:direction = 'all' or (:direction = 'income' and entry.amount > 0) "
-        + "or (:direction = 'expense' and entry.amount < 0)) "
+        + "or (:direction = 'expense' and entry.amount < 0) "
+        + "or (:direction = 'purchase' and entry.amount < 0 and entry.entryId like 'purchase:%')) "
         + "and lower(entry.reason) like lower(concat('%', :search, '%')) "
         + "and entry.createdAt >= :start and entry.createdAt < :end "
         + "order by entry.createdAt desc, entry.entryId desc")

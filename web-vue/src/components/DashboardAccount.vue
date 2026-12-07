@@ -10,9 +10,10 @@
     </header>
     <div class="dashboard-account-overview">
       <div class="dashboard-profile">
-        <span class="dashboard-profile-avatar" aria-hidden="true">{{
-          avatarLetter
-        }}</span>
+        <span class="dashboard-profile-avatar" aria-hidden="true">
+          <img v-if="profile && profile.avatar" :src="profile.avatar" alt="" />
+          <template v-else>{{ avatarLetter }}</template>
+        </span>
         <div>
           <strong>{{ displayName }}</strong>
           <span>{{ userInfo.username }} · {{ roleName }}</span>

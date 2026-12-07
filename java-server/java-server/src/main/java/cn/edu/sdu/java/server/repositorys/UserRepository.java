@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.util.List;
@@ -17,6 +19,13 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Integer> {
+    /** 只在账户仍是普通用户且旧密码未被修改时更新，返回受影响行数 */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update User account set account.password = :nextHash where account.userId = :userId "
+        + "and account.password = :previousHash and account.userType.id in "
+        + "(select role.id from UserType role where role.name = 'ROLE_GAME_USER')")
+    int replacePassword(@Param("userId") int userId, @Param("previousHash") String previousHash,
+                        @Param("nextHash") String nextHash);
     /**
      * 锁定用户账户
      * 钱包操作前先锁定账户行，初始化、购买和奖励按同一顺序串行提交

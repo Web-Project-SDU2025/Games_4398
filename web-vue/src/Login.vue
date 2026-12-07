@@ -128,7 +128,12 @@
             </div>
             <div :class="{ 'auth-field-pair': mode === 'register' }">
               <div class="auth-field">
-                <label for="account-password">密码</label>
+                <div class="auth-password-heading">
+                  <label for="account-password">密码</label>
+                  <RouterLink v-if="mode === 'login'" class="auth-recovery-link" to="/ResetPassword">
+                    忘记密码
+                  </RouterLink>
+                </div>
                 <input
                   id="account-password"
                   v-model="password"
@@ -204,7 +209,7 @@
         </form>
         <div v-if="demoEnabled" class="auth-demo">
           <div>
-            <strong>课程演示</strong>
+            <strong>本机演示</strong>
             <small>一键进入管理员账户</small>
           </div>
           <button
@@ -228,6 +233,7 @@ import { useAppStore } from "./stores/app";
 import * as account from "./logic/account.js";
 import * as auth from "./logic/auth.js";
 import * as limits from "./logic/limits.js";
+import { landingPage } from "./logic/navigation.js";
 import { usePreferencesStore } from "./stores/preferences.js";
 import { getSwitchAccounts } from "./services/userServ.js";
 import AuthGridBackground from "./components/AuthGridBackground.vue";
@@ -345,6 +351,11 @@ export default {
     },
     // 注册游戏用户，成功后回到登录表单
     register: async function register() {
+      const problem = account.profileProblem(this, true);
+      if (problem) {
+        this.notice = problem;
+        return;
+      }
       await auth.registerAccount(this);
     },
     // 登录后保存登录信息和菜单，跳转到主界面
@@ -363,7 +374,7 @@ export default {
         throw error;
       }
       this.password = "";
-      await this.$router.replace("/MainPage");
+      await this.$router.replace(landingPage(store.userInfo.role));
     },
     // 读取切号接口的开启状态，演示模式开启时登录页显示一键进入按钮
     loadDemoStatus: async function loadDemoStatus() {
@@ -384,7 +395,7 @@ export default {
       try {
         const store = useAppStore();
         await store.switchAccount("admin");
-        await this.$router.replace("/MainPage");
+        await this.$router.replace(landingPage(store.userInfo.role));
       } catch (error) {
         this.notice = account.getErrorMessage(error, "演示登录失败，请稍后重试");
       } finally {

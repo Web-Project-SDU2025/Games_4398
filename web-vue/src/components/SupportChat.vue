@@ -168,6 +168,7 @@
 
 <script>
 import * as support from "../logic/support.js";
+import { createRequestId } from "../../games/runtime/web/request-id.mjs";
 import { createQuestionWithSiteGuide } from "../logic/siteGuide.js";
 import { askAi, getAiStatus } from "../services/aiServ.js";
 import { scrollToBottom } from "../tools/motion.js";
@@ -285,7 +286,7 @@ async function requestReply(
       return;
     }
     // 超时后重新分配云端编号，重试从新上下文开始
-    conversation.cloudId = crypto.randomUUID();
+    conversation.cloudId = createRequestId(crypto);
     this.failedQuestion = question;
     this.failedImages = images;
     this.notice = error.message;
@@ -313,7 +314,7 @@ function cancelRequest(conversation) {
   this.revision = this.revision + 1;
   if (this.request) {
     this.request.abort();
-    conversation.cloudId = crypto.randomUUID();
+    conversation.cloudId = createRequestId(crypto);
     this.$emit("changed");
   }
   this.request = null;

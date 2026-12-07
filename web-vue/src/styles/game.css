@@ -41,6 +41,24 @@
 .admin-pagination > span:first-child {
   margin-right: auto;
 }
+.blockcoin-management .admin-pagination {
+  gap: var(--space-sm);
+}
+.blockcoin-management .admin-pagination > span:first-child {
+  margin-right: 0;
+}
+.blockcoin-management .admin-pagination label {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  margin: 0;
+}
+.blockcoin-management .admin-pagination :is(button, select) {
+  box-sizing: border-box;
+  height: 40px;
+  margin: 0;
+  padding-block: 0;
+}
 .admin-income {
   color: var(--color-success);
 }

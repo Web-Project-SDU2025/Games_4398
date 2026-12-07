@@ -1,6 +1,6 @@
 <template>
   <section class="game-page blockcoin-management">
-    <h2>字块币收支管理</h2>
+    <h2>订单与字块币管理</h2>
     <form class="game-toolbar" @submit.prevent="searchEntries">
       <label
         >账户
@@ -21,6 +21,7 @@
           <option value="all">全部收支</option>
           <option value="income">收入</option>
           <option value="expense">支出</option>
+          <option value="purchase">已支付订单</option>
         </select>
       </label>
       <label
@@ -175,6 +176,9 @@ export default {
         if (result.code !== 0) {
           throw new Error(result.msg);
         }
+        if (!Array.isArray(result.data)) {
+          throw new Error("账户列表格式不正确");
+        }
         this.accounts = result.data;
       } catch (error) {
         if (token === useAppStore().userInfo.token) {
@@ -201,7 +205,17 @@ export default {
         if (result.code !== 0) {
           throw new Error(result.msg);
         }
-        this.entries = result.data.entries;
+        const page = result.data;
+        if (!page || !Array.isArray(page.entries) || !Number.isSafeInteger(page.total) || page.total < 0
+            || !Number.isInteger(page.page) || page.page < 1 || !this.pageSizes.includes(page.pageSize)) {
+          throw new Error("收支分页数据不完整，请重新查询");
+        }
+        for (const entry of page.entries) {
+          if (!entry || typeof entry.entryId !== "string") {
+            throw new Error("收支记录格式不正确");
+          }
+        }
+        this.entries = page.entries;
         this.total = result.data.total;
         this.filters.page = result.data.page;
         this.filters.pageSize = result.data.pageSize;

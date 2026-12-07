@@ -22,7 +22,7 @@ import java.util.Enumeration;
  * 本地账户控制器
  *
  * 已登录用户在本机检查时可免密切号
- * 演示模式开启时对任意来源开放，两个开关都关闭后接口不提供该能力
+ * 演示模式和本机检查都只接受本机直连
  */
 @RestController
 @RequestMapping("/api/localAccount")
@@ -49,13 +49,10 @@ public class LocalAccountController {
 
     /**
      * 检查本地访问
-     * 演示模式对任意来源开放；本机检查按实际连接来源判断，带代理标记的请求不提供免密切号
+     * 按实际连接来源判断，带代理标记的请求不提供免密切号
      */
     public boolean available(HttpServletRequest request) {
-        if (demoMode) {
-            return true;
-        }
-        if (!enabled || hasProxyHeaders(request)) {
+        if ((!enabled && !demoMode) || hasProxyHeaders(request)) {
             return false;
         }
         String address = request.getRemoteAddr();

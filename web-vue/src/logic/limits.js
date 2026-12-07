@@ -14,6 +14,8 @@ export const REGISTER_PASSWORD_LIMIT = 60;
 export const CHANGE_PASSWORD_LIMIT = 20;
 // 图片验证码的字符数
 export const CAPTCHA_LENGTH = 4;
+// 一次性重置码包含 UUID 的分隔符
+export const RECOVERY_CODE_LENGTH = 36;
 // 游戏编号最多字符数
 export const GAME_NUMBER_LIMIT = 20;
 // 游戏分类最多字符数

@@ -1,13 +1,17 @@
 <template>
   <div class="platform-account">
-    <RouterLink
+    <button
       class="workspace-account-profile workspace-wide-only"
-      to="/GameUserProfile"
+      type="button" aria-haspopup="dialog" aria-label="打开个人资料"
+      @click="$emit('profile')"
       :title="displayName + '的个人资料'"
     >
-      <span class="workspace-avatar" aria-hidden="true">{{ avatarLetter }}</span>
+      <span class="workspace-avatar" aria-hidden="true">
+        <img v-if="avatar" :src="avatar" alt="" />
+        <template v-else>{{ avatarLetter }}</template>
+      </span>
       <span class="workspace-account-name">{{ displayName }}</span>
-    </RouterLink>
+    </button>
     <label class="workspace-user-menu" :class="{ 'is-switchable': enabled || switching }">
       <span :title="displayName">{{ displayName }}</span>
       <select
@@ -44,6 +48,7 @@
 <script>
 import { useAppStore } from "../stores/app.js";
 import { getSwitchAccounts } from "../services/userServ.js";
+import { landingPage } from "../logic/navigation.js";
 import {
   getDisplayName,
   getRoleName,
@@ -52,12 +57,20 @@ import {
 
 export default {
   props: { userInfo: Object },
-  emits: ["logout", "notice"],
+  emits: ["logout", "notice", "profile"],
   // 账号选择的等待状态与选项只属于这个控件，不放进整个工作区
   data: function switcherState() {
     return { accounts: [], enabled: false, switching: false };
   },
   computed: {
+    // 从当前登录账户的资料读取头像，账户切换时随仓库一起更新
+    avatar: function avatar() {
+      const profile = useAppStore().profile;
+      if (profile && profile.userId === this.userInfo.id) {
+        return profile.avatar;
+      }
+      return "";
+    },
     // 昵称过长时由样式省略，完整内容保留在提示中
     displayName: function displayName() {
       return getDisplayName(this.userInfo);
@@ -93,7 +106,10 @@ export default {
         if (token !== this.userInfo.token) {
           return;
         }
-        this.enabled = result.enabled;
+        if (!result || !Array.isArray(result.accounts)) {
+          throw new Error("账户选项格式不正确");
+        }
+        this.enabled = result.enabled === true;
         this.accounts = result.accounts;
       } catch (error) {
         if (token === this.userInfo.token) {
@@ -115,8 +131,9 @@ export default {
       this.switching = true;
       this.$emit("notice", "正在切换账号");
       try {
-        await useAppStore().switchAccount(username);
-        await this.$router.replace("/MainPage");
+        const store = useAppStore();
+        await store.switchAccount(username);
+        await this.$router.replace(landingPage(store.userInfo.role));
         this.$emit("notice", "");
       } catch (error) {
         this.$emit("notice", getErrorMessage(error, "切号失败，请重新登录"));

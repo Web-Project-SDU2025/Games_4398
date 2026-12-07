@@ -14,6 +14,7 @@ import "~/styles/auth.css";
 // 提前加载工作区和首页样式，首次切换页面时不用临时改变布局
 import "~/styles/workspace.css";
 import "~/styles/home.css";
+import "~/styles/operations.css";
 import "~/styles/support.css";
 import "~/styles/pet.css";
 import "~/styles/settings.css";

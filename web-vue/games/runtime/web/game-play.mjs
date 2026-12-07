@@ -1,3 +1,5 @@
+import { createRequestId } from "./request-id.mjs";
+
 // 游戏与平台共用状态消息，记录、战报和奖励分别刷新对应缓存
 export const GAMEPLAY_MESSAGES = {
   recordsChanged: "4398-records-changed",
@@ -378,7 +380,7 @@ export function createGameplayTracker(
       }
       // 每盘单独开会话，重开只关闭上一盘，不能把新盘胜负写回旧记录
       billiardsRound = report.roundId;
-      genericRun = host.crypto.randomUUID();
+      genericRun = createRequestId(host.crypto);
       genericMilliseconds = 0;
       lastSample = host.performance.now();
       lastHeartbeat = lastSample;
@@ -400,7 +402,7 @@ export function createGameplayTracker(
   }
 
   if (!adapter && configuration.id !== "billiards") {
-    genericRun = host.crypto.randomUUID();
+    genericRun = createRequestId(host.crypto);
     enqueue({
       type: "begin",
       runId: genericRun,

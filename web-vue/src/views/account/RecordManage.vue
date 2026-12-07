@@ -1,6 +1,6 @@
 <template>
   <section class="game-page">
-    <h2>游戏记录管理</h2>
+    <h2>游玩记录管理</h2>
     <form class="game-toolbar" @submit.prevent="query">
       <label>账号或游戏<input v-model.trim="search" /></label>
       <button type="submit" :disabled="loading">查询</button>

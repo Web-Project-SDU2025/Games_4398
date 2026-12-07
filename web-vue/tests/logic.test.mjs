@@ -140,6 +140,7 @@ test("刷新动画支持取消、卸载和减少动态效果", function testMoti
 // 读取列表页面的普通脚本，接口使用测试替身，不访问数据库
 function loadListComponent(filename, services) {
   services.limits = limits;
+  services.ADMIN_SEARCH_LIMIT = ADMIN_SEARCH_LIMIT;
   services.GameLauncher = {};
   services.GamePlayer = {};
   services.BlockcoinHistory = {};

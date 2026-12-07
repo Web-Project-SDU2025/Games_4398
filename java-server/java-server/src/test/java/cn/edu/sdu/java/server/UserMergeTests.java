@@ -4,6 +4,7 @@ import cn.edu.sdu.java.server.models.Game;
 import cn.edu.sdu.java.server.models.GameRecord;
 import cn.edu.sdu.java.server.models.User;
 import cn.edu.sdu.java.server.payload.request.DataRequest;
+import cn.edu.sdu.java.server.payload.response.DataResponse;
 import cn.edu.sdu.java.server.repositorys.GameRecordRepository;
 import cn.edu.sdu.java.server.repositorys.GameRepository;
 import cn.edu.sdu.java.server.repositorys.UserRepository;
@@ -20,6 +21,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.Base64;
+import java.util.Map;
+import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 验证账户合并后的资料与关联，测试数据随事务回滚 */
@@ -63,6 +69,50 @@ class UserMergeTests {
         request.add("role", "ROLE_GAME_USER");
         assertEquals(0, service.createAccount(request).getCode());
         return users.findByUserName("merge_check").orElseThrow();
+    }
+
+    /** 核对头像提交、持久化、非法图片拒绝和恢复默认，测试账户在事务结束后回滚 */
+    @Test
+    void profileAvatarSurvivesReloadAndTextEdits() throws Exception {
+        User user = createAccount();
+        signIn(user.getUserId());
+        try {
+            BufferedImage picture = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+            ByteArrayOutputStream stream = new ByteArrayOutputStream();
+            assertTrue(ImageIO.write(picture, "jpeg", stream));
+            String encoded = Base64.getEncoder().encodeToString(stream.toByteArray());
+            String avatar = "data:image/jpeg;base64," + encoded;
+            DataRequest form = new DataRequest();
+            form.add("userId", 1);
+            form.add("name", "头像测试");
+            form.add("avatarChange", avatar);
+            DataResponse response = service.saveProfile(form);
+            assertEquals(0, response.getCode());
+            Map<?, ?> saved = (Map<?, ?>) response.getData();
+            assertEquals(avatar, saved.get("avatar"));
+            users.flush();
+            entityManager.clear();
+            Map<?, ?> viewed = (Map<?, ?>) service.getMyProfile().getData();
+            assertEquals(avatar, viewed.get("avatar"));
+
+            // 只改昵称的请求可继续使用原头像，不合法的图片不能覆盖它
+            DataRequest textEdit = new DataRequest();
+            textEdit.add("name", "新昵称");
+            assertEquals(0, service.saveProfile(textEdit).getCode());
+            form.add("avatarChange", "data:image/jpeg;base64,AQID");
+            assertEquals(1, service.saveProfile(form).getCode());
+            viewed = (Map<?, ?>) service.getMyProfile().getData();
+            assertEquals(avatar, viewed.get("avatar"));
+            assertEquals("新昵称", viewed.get("name"));
+            form.add("avatarChange", "");
+            assertEquals(0, service.saveProfile(form).getCode());
+            users.flush();
+            entityManager.clear();
+            viewed = (Map<?, ?>) service.getMyProfile().getData();
+            assertEquals("", viewed.get("avatar"));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     /** 核对新账户的资料、头像和密码哈希，旧表数量应为零 */

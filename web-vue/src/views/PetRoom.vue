@@ -198,6 +198,7 @@ import { useAppStore } from "../stores/app.js";
 import { useMessageStore } from "../stores/messages.js";
 import { useWalletStore } from "../stores/wallet.js";
 import { generalRequest } from "../services/genServ.js";
+import { createRequestId } from "../../games/runtime/web/request-id.mjs";
 import { createPetScene } from "../components/pet/pet-scene.js";
 import { idlePetThought, petThought, PET_DEFAULT_NAME, THOUGHT_ROTATION_MS } from "../logic/petSpeech.js";
 import { PET_STARS, savePetKeepsake } from "../logic/petKeepsake.js";
@@ -625,7 +626,7 @@ function buyFood() {
     return;
   }
   if (!requestId) {
-    requestId = window.crypto.randomUUID();
+    requestId = createRequestId(window.crypto);
   }
   purchaseTask = updateRoom("buy", { requestId: requestId }, "");
   return purchaseTask;

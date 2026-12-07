@@ -12,6 +12,29 @@ function loadGameList() {
 const routes = [
   { path: "/", redirect: "/Login" },
   {
+    path: "/ResetPassword",
+    name: "ResetPassword",
+    // 未登录时仍可打开密码重置表单
+    component: function loadResetPassword() {
+      return import("../views/info/ResetPassword.vue");
+    },
+  },
+  {
+    path: "/Operations",
+    meta: { adminOnly: true },
+    // 按需加载管理员工作台，玩家首页继续使用原组件
+    component: function loadOperations() {
+      return import("../views/account/Operations.vue");
+    },
+  },
+  {
+    path: "/AboutProject",
+    // 项目介绍复用登录后的公共页面框架
+    component: function loadProject() {
+      return import("../views/AboutProject.vue");
+    },
+  },
+  {
     path: "/Messages",
     // 消息中心按需加载，所有登录角色共用同一阅读页面
     component: function loadMessages() {
@@ -133,7 +156,7 @@ const routes = [
 const router = createRouter({ history: createWebHistory(), routes: routes });
 // 前端拦截直接输入地址的访问，接口仍由后端独立检查权限
 async function checkAccess(to) {
-  if (to.name === "Login") {
+  if (to.name === "Login" || to.name === "ResetPassword") {
     return true;
   }
   const store = useAppStore();

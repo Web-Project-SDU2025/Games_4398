@@ -55,7 +55,21 @@ export const useWalletStore = defineStore("blockcoinWallet", {
         if (result.code !== 0) {
           throw new Error(result.msg);
         }
-        this.balance = result.data.balance;
+        const wallet = result.data;
+        if (!wallet || !Number.isSafeInteger(wallet.balance) || !Array.isArray(wallet.games) || !Array.isArray(wallet.history)) {
+          throw new Error("字块币账户数据不完整，请重试");
+        }
+        for (const game of wallet.games) {
+          if (!game || typeof game.name !== "string") {
+            throw new Error("游戏资料格式不正确");
+          }
+        }
+        for (const entry of wallet.history) {
+          if (!entry || !Number.isFinite(entry.amount)) {
+            throw new Error("字块币流水格式不正确");
+          }
+        }
+        this.balance = wallet.balance;
         this.games = result.data.games;
         this.history = result.data.history;
         this.initialBalance = result.data.initialBalance;

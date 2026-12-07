@@ -8,6 +8,9 @@ import cn.edu.sdu.java.server.payload.response.OptionItem;
 import cn.edu.sdu.java.server.payload.response.OptionItemList;
 import cn.edu.sdu.java.server.repositorys.*;
 import cn.edu.sdu.java.server.util.ComDataUtil;
+import cn.edu.sdu.java.server.util.AccountFields;
+import cn.edu.sdu.java.server.util.ProfileAvatar;
+import cn.edu.sdu.java.server.util.FieldLimits;
 import cn.edu.sdu.java.server.util.CommonMethod;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -339,7 +342,15 @@ public class BaseService {
     /** 保存指定账户的头像字节，账户缺失时返回提示 */
     public DataResponse uploadPhotoBlob(byte[] barr,String userId ) {
         try {
-            Optional<User> op = userRepository.findById(Integer.parseInt(userId));
+            Integer targetId = Integer.valueOf(userId);
+            Integer currentId = CommonMethod.getUserId();
+            if (currentId == null || (!targetId.equals(currentId) && !"ROLE_ADMIN".equals(CommonMethod.getRoleName()))) {
+                return CommonMethod.getReturnMessageError("只能修改自己的头像");
+            }
+            if (!ProfileAvatar.validOriginal(barr)) {
+                return CommonMethod.getReturnMessageError("头像内容无效、尺寸过大或超过 8 MB");
+            }
+            Optional<User> op = userRepository.findById(targetId);
             if(op.isEmpty())
                 return CommonMethod.getReturnMessageError("用户不存在！");
             User user = op.get();
@@ -355,11 +366,12 @@ public class BaseService {
     public DataResponse updatePassword(DataRequest dataRequest) {
         String oldPassword = dataRequest.getString("oldPassword");
         String newPassword = dataRequest.getString("newPassword");
-        if (oldPassword == null || oldPassword.isEmpty() || newPassword == null || newPassword.isEmpty()) {
-            return CommonMethod.getReturnMessageError("旧密码和新密码不能为空");
+        if (!AccountFields.validPassword(dataRequest.get("oldPassword"), FieldLimits.PASSWORD)
+                || !AccountFields.validPassword(dataRequest.get("newPassword"), PASSWORD_LENGTH_LIMIT)) {
+            return CommonMethod.getReturnMessageError("请输入有效密码，新密码最多 " + PASSWORD_LENGTH_LIMIT + " 个字符");
         }
-        if (newPassword.length() > PASSWORD_LENGTH_LIMIT) {
-            return CommonMethod.getReturnMessageError("密码长度最大为" + PASSWORD_LENGTH_LIMIT + "位");
+        if (newPassword.equals(oldPassword)) {
+            return CommonMethod.getReturnMessageError("新密码与旧密码不能相同");
         }
         Optional<User> op = userRepository.findById(Objects.requireNonNull(CommonMethod.getUserId()));
         if (op.isEmpty())
@@ -441,18 +453,16 @@ public class BaseService {
     }
     /** 将表单头像转交账户头像保存方法，读取异常时记录日志 */
     public DataResponse uploadPhotoBlobWeb(Map<String,Object> pars, MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() > ProfileAvatar.ORIGINAL_BYTES) {
+            return CommonMethod.getReturnMessageError("请选择 8 MB 以内的头像图片");
+        }
         try {
             String userId = CommonMethod.getString(pars, "remoteFile");
-            InputStream in = file.getInputStream();
-            int size = (int) file.getSize();
-            byte[] data = new byte[size];
-            int len =  in.read(data);
-            in.close();
+            byte[] data = file.getBytes();
             return uploadPhotoBlob(data,userId);
-        } catch (Exception e) {
-            log.error(e.getMessage());
+        } catch (IOException error) {
+            return CommonMethod.getReturnMessageError("头像文件读取失败");
         }
-        return CommonMethod.getReturnMessageOK();
     }
 
     /** 将字节内容和类型整理成下载响应，三个下载入口共用此方法 */

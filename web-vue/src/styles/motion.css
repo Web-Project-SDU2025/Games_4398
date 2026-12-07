@@ -129,6 +129,13 @@ body dialog[open]::backdrop {
   body select::picker(select) {
     appearance: base-select;
   }
+  /* 单选框内的选中项和箭头共用垂直中心，兼容不同控件高度和页面缩放 */
+  body select:not([multiple]):not([size]),
+  body select[size="1"]:not([multiple]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+  }
   body select::picker(select) {
     opacity: 0;
     transform: translateY(-4px);
